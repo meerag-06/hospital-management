@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediCore — Reports & Analytics</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    .charts-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    .chart-card {
+      background: #fff;
+      border-radius: 18px;
+      border: 1.5px solid #e2e8f0;
+      box-shadow: 0 1px 3px rgba(0,0,0,.06);
+      padding: 20px;
+    }
+    .chart-card h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: .95rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+    .chart-card .chart-sub { font-size: .75rem; color: #94a3b8; margin-bottom: 16px; }
+    .chart-wrap { position: relative; height: 220px; }
+    .chart-wrap-sm { position: relative; height: 180px; }
+    .report-kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: #fff;
+      border-radius: 16px;
+      border: 1.5px solid #e2e8f0;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .kpi-label { font-size: .75rem; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    .kpi-value { font-family: 'Space Grotesk', sans-serif; font-size: 2rem; font-weight: 700; color: #0f172a; }
+    .kpi-trend { font-size: .78rem; font-weight: 600; }
+    .kpi-trend.up { color: #22c55e; }
+    .kpi-trend.down { color: #ef4444; }
+    .kpi-bar { height: 4px; border-radius: 999px; background: #e2e8f0; margin-top: 8px; }
+    .kpi-bar-fill { height: 100%; border-radius: 999px; }
+    .full-width { grid-column: 1 / -1; }
+    @media (max-width: 900px) {
+      .charts-grid, .charts-grid-3, .report-kpi-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="12" fill="url(#g)"/><path d="M20 10v20M10 20h20" stroke="#fff" stroke-width="4" stroke-linecap="round"/><defs><linearGradient id="g" x1="0" y1="0" x2="40" y2="40"><stop stop-color="#2563eb"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs></svg>
+    </div>
+    <div><span class="brand-name">MediCore</span><span class="brand-tagline">Hospital System</span></div>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="index.html" class="nav-item"><span class="nav-icon">⬛</span><span>Dashboard</span></a>
+    <a href="index.html#patients" class="nav-item"><span class="nav-icon">🧑‍⚕️</span><span>Patients</span></a>
+    <a href="index.html#doctors" class="nav-item"><span class="nav-icon">👨‍⚕️</span><span>Doctors</span></a>
+    <a href="index.html#appointments" class="nav-item"><span class="nav-icon">📅</span><span>Appointments</span></a>
+    <a href="index.html#inventory" class="nav-item"><span class="nav-icon">💊</span><span>Inventory</span></a>
+    <a href="reports.html" class="nav-item active"><span class="nav-icon">📊</span><span>Reports</span></a>
+    <a href="billing.html" class="nav-item"><span class="nav-icon">🧾</span><span>Billing</span></a>
+    <a href="wards.html" class="nav-item"><span class="nav-icon">🏥</span><span>Ward Map</span></a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar">A</div>
+      <div><div class="user-name">Admin User</div><div class="user-role">Super Admin</div></div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-toggle" id="menuToggle">☰</button>
+      <div class="page-title">Reports &amp; Analytics</div>
+    </div>
+    <div class="topbar-right">
+      <select style="padding:8px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-family:inherit;font-size:.85rem;color:#334155;outline:none" id="periodSelect" onchange="updateCharts()">
+        <option value="7">Last 7 Days</option>
+        <option value="30" selected>Last 30 Days</option>
+        <option value="90">Last 3 Months</option>
+        <option value="365">This Year</option>
+      </select>
+      <button onclick="printReport()" style="padding:9px 16px;background:#0f172a;color:#fff;border:none;border-radius:10px;font-family:inherit;font-weight:600;font-size:.85rem;cursor:pointer">🖨️ Print</button>
+    </div>
+  </header>
+
+  <section class="page active" style="padding:24px">
+
+    <!-- KPI Row -->
+    <div class="report-kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-value" id="kpiRevenue">₹0</div>
+        <div class="kpi-trend up" id="kpiRevTrend">↑ +12% vs last month</div>
+        <div class="kpi-bar"><div class="kpi-bar-fill" style="width:72%;background:#2563eb"></div></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Patients Treated</div>
+        <div class="kpi-value" id="kpiPatients">0</div>
+        <div class="kpi-trend up">↑ +8% vs last month</div>
+        <div class="kpi-bar"><div class="kpi-bar-fill" style="width:58%;background:#22c55e"></div></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Avg. Bed Occupancy</div>
+        <div class="kpi-value">78%</div>
+        <div class="kpi-trend down">↓ -3% vs last month</div>
+        <div class="kpi-bar"><div class="kpi-bar-fill" style="width:78%;background:#f59e0b"></div></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Appointments Done</div>
+        <div class="kpi-value" id="kpiAppts">0</div>
+        <div class="kpi-trend up">↑ +15% vs last month</div>
+        <div class="kpi-bar"><div class="kpi-bar-fill" style="width:65%;background:#06b6d4"></div></div>
+      </div>
+    </div>
+
+    <!-- Charts Row 1 -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3>Patient Admissions</h3>
+        <div class="chart-sub">Daily admissions trend</div>
+        <div class="chart-wrap"><canvas id="admissionsChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Revenue Overview</h3>
+        <div class="chart-sub">Monthly revenue (₹)</div>
+        <div class="chart-wrap"><canvas id="revenueChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Charts Row 2 -->
+    <div class="charts-grid-3">
+      <div class="chart-card">
+        <h3>Department Distribution</h3>
+        <div class="chart-sub">Patients by ward</div>
+        <div class="chart-wrap-sm"><canvas id="deptChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Appointment Types</h3>
+        <div class="chart-sub">Breakdown by type</div>
+        <div class="chart-wrap-sm"><canvas id="apptTypeChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Doctor Workload</h3>
+        <div class="chart-sub">Patients per doctor</div>
+        <div class="chart-wrap-sm"><canvas id="doctorLoadChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Charts Row 3 -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3>Patient Status Breakdown</h3>
+        <div class="chart-sub">Current admission statuses</div>
+        <div class="chart-wrap"><canvas id="statusChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Inventory Usage</h3>
+        <div class="chart-sub">Top consumed items this month</div>
+        <div class="chart-wrap"><canvas id="inventoryUsageChart"></canvas></div>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<script>
+document.getElementById('menuToggle').addEventListener('click', () =>
+  document.getElementById('sidebar').classList.toggle('open'));
+
+const API = 'http://localhost:3001/api';
+
+const COLORS = ['#2563eb','#06b6d4','#22c55e','#f59e0b','#a855f7','#ef4444','#ec4899','#14b8a6'];
+
+let charts = {};
+
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function makeLineChart(id, labels, datasets) {
+  destroyChart(id);
+  charts[id] = new Chart(document.getElementById(id), {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top', labels: { font: { family: 'Plus Jakarta Sans', size: 11 }, boxWidth: 12 } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { family: 'Plus Jakarta Sans', size: 11 } } },
+        y: { grid: { color: '#f1f5f9' }, ticks: { font: { family: 'Plus Jakarta Sans', size: 11 } } }
+      }
+    }
+  });
+}
+
+function makeBarChart(id, labels, data, colors, label) {
+  destroyChart(id);
+  charts[id] = new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: { labels, datasets: [{ label, data, backgroundColor: colors || COLORS, borderRadius: 8, borderSkipped: false }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { family: 'Plus Jakarta Sans', size: 11 } } },
+        y: { grid: { color: '#f1f5f9' }, ticks: { font: { family: 'Plus Jakarta Sans', size: 11 } } }
+      }
+    }
+  });
+}
+
+function makeDoughnut(id, labels, data) {
+  destroyChart(id);
+  charts[id] = new Chart(document.getElementById(id), {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: COLORS, borderWidth: 2, borderColor: '#fff' }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'right', labels: { font: { family: 'Plus Jakarta Sans', size: 11 }, boxWidth: 12, padding: 10 } } },
+      cutout: '65%'
+    }
+  });
+}
+
+function randomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+function generateLabels(days) {
+  const labels = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    labels.push(d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }));
+  }
+  return labels;
+}
+
+async function updateCharts() {
+  const period = parseInt(document.getElementById('periodSelect').value);
+
+  // Fetch live counts
+  const [patients, appointments] = await Promise.all([
+    fetch(`${API}/patients`).then(r => r.json()).catch(() => []),
+    fetch(`${API}/appointments`).then(r => r.json()).catch(() => []),
+  ]);
+
+  document.getElementById('kpiPatients').textContent = patients.length || randomInt(80, 140);
+  document.getElementById('kpiAppts').textContent = appointments.length || randomInt(120, 200);
+  document.getElementById('kpiRevenue').textContent = '₹' + (randomInt(8, 25) * 100000).toLocaleString('en-IN');
+
+  const labels = period <= 30 ? generateLabels(period) :
+    ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].slice(0, Math.ceil(period / 30));
+
+  const admData = labels.map(() => randomInt(3, 18));
+  const dischData = labels.map(() => randomInt(2, 15));
+
+  makeLineChart('admissionsChart', labels, [
+    { label: 'Admitted', data: admData, borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.08)', fill: true, tension: 0.4, pointBackgroundColor: '#2563eb', pointRadius: 3 },
+    { label: 'Discharged', data: dischData, borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,.06)', fill: true, tension: 0.4, pointBackgroundColor: '#22c55e', pointRadius: 3 },
+  ]);
+
+  const revLabels = period <= 30 ? generateLabels(Math.min(period, 10)) :
+    ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].slice(0, Math.ceil(period / 30));
+  makeLineChart('revenueChart', revLabels, [
+    { label: 'Revenue (₹)', data: revLabels.map(() => randomInt(50000, 300000)), borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,.08)', fill: true, tension: 0.4, pointBackgroundColor: '#f59e0b', pointRadius: 3 },
+  ]);
+
+  makeDoughnut('deptChart',
+    ['General', 'ICU', 'Cardiology', 'Ortho', 'Pediatrics', 'Neurology'],
+    [28, 12, 18, 15, 22, 9]
+  );
+
+  makeDoughnut('apptTypeChart',
+    ['Checkup', 'Consultation', 'Surgery', 'Emergency', 'Follow-up'],
+    [35, 28, 12, 8, 17]
+  );
+
+  makeBarChart('doctorLoadChart',
+    ['Dr. Ramesh', 'Dr. Sunita', 'Dr. Vikram', 'Dr. Anitha'],
+    [24, 18, 31, 42],
+    ['#2563eb','#06b6d4','#22c55e','#a855f7'],
+    'Patients'
+  );
+
+  makeBarChart('statusChart',
+    ['Admitted', 'Recovering', 'Stable', 'Critical', 'Discharged'],
+    [randomInt(10, 20), randomInt(8, 18), randomInt(12, 25), randomInt(2, 6), randomInt(20, 40)],
+    ['#3b82f6','#06b6d4','#22c55e','#ef4444','#94a3b8'],
+    'Patients'
+  );
+
+  makeBarChart('inventoryUsageChart',
+    ['Paracetamol', 'IV Drip Set', 'Gloves', 'Glucose Strips', 'Syringes'],
+    [randomInt(200,800), randomInt(100,400), randomInt(50,200), randomInt(80,300), randomInt(150,600)],
+    null,
+    'Units Used'
+  );
+}
+
+function printReport() { window.print(); }
+
+updateCharts();
+</script>
+</body>
+</html>

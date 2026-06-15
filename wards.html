@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediCore — Ward Map</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    .ward-layout {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 20px;
+    }
+    .floor-plan {
+      background: #fff;
+      border-radius: 18px;
+      border: 1.5px solid #e2e8f0;
+      padding: 24px;
+      min-height: 600px;
+    }
+    .floor-plan-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .floor-select {
+      padding: 6px 12px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: .82rem;
+      outline: none;
+      margin-left: auto;
+    }
+    .hospital-map {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(3, auto);
+      gap: 12px;
+    }
+    .ward-block {
+      border-radius: 14px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all .2s ease;
+      border: 2px solid transparent;
+      position: relative;
+      overflow: hidden;
+    }
+    .ward-block:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.1); }
+    .ward-block.selected { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
+    .ward-block::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      border-radius: 12px 12px 0 0;
+    }
+    .ward-icu::before { background: #ef4444; }
+    .ward-general::before { background: #2563eb; }
+    .ward-cardio::before { background: #f59e0b; }
+    .ward-ortho::before { background: #22c55e; }
+    .ward-neuro::before { background: #a855f7; }
+    .ward-peds::before { background: #ec4899; }
+    .ward-emergency::before { background: #ef4444; }
+    .ward-radiology::before { background: #14b8a6; }
+    .ward-icu { background: #fef2f2; }
+    .ward-general { background: #eff6ff; }
+    .ward-cardio { background: #fffbeb; }
+    .ward-ortho { background: #f0fdf4; }
+    .ward-neuro { background: #faf5ff; }
+    .ward-peds { background: #fdf2f8; }
+    .ward-emergency { background: #fef2f2; }
+    .ward-radiology { background: #f0fdfa; }
+    .ward-block-icon { font-size: 1.4rem; margin-bottom: 6px; display: block; }
+    .ward-block-name { font-weight: 700; font-size: .88rem; color: #0f172a; margin-bottom: 4px; }
+    .ward-block-beds { font-size: .75rem; color: #64748b; }
+    .ward-occupancy {
+      height: 5px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .ward-occupancy-fill { height: 100%; border-radius: 999px; }
+    .bed-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .bed-icon {
+      width: 28px; height: 28px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .7rem;
+      cursor: pointer;
+      transition: transform .15s ease;
+      title: 'Bed';
+    }
+    .bed-icon:hover { transform: scale(1.1); }
+    .bed-occupied { background: #fee2e2; }
+    .bed-available { background: #dcfce7; }
+    .bed-maintenance { background: #fef3c7; }
+    .bed-reserved { background: #dbeafe; }
+
+    /* Sidebar panel */
+    .ward-detail-panel {
+      background: #fff;
+      border-radius: 18px;
+      border: 1.5px solid #e2e8f0;
+      padding: 20px;
+    }
+    .ward-detail-img {
+      width: 100%;
+      height: 160px;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .ward-detail-img img { width: 100%; height: 100%; object-fit: cover; }
+    .ward-detail-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.1rem; color: #0f172a; margin-bottom: 12px; }
+    .ward-detail-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .wd-stat { background: #f8fafc; border-radius: 10px; padding: 10px 12px; }
+    .wd-stat-val { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.2rem; color: #0f172a; }
+    .wd-stat-lbl { font-size: .7rem; color: #64748b; font-weight: 500; }
+    .ward-detail-patients { margin-top: 16px; }
+    .wd-patient-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
+    .wd-patient-row:last-child { border-bottom: none; }
+    .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: .75rem; color: #64748b; }
+    .legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+
+    .corridor { background: #f1f5f9; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: .75rem; color: #94a3b8; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; grid-column: 1 / -1; height: 36px; }
+
+    @media(max-width:900px){ .ward-layout { grid-template-columns: 1fr; } .hospital-map { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="12" fill="url(#g)"/><path d="M20 10v20M10 20h20" stroke="#fff" stroke-width="4" stroke-linecap="round"/><defs><linearGradient id="g" x1="0" y1="0" x2="40" y2="40"><stop stop-color="#2563eb"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs></svg>
+    </div>
+    <div><span class="brand-name">MediCore</span><span class="brand-tagline">Hospital System</span></div>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="index.html" class="nav-item"><span class="nav-icon">⬛</span><span>Dashboard</span></a>
+    <a href="index.html" class="nav-item"><span class="nav-icon">🧑‍⚕️</span><span>Patients</span></a>
+    <a href="index.html" class="nav-item"><span class="nav-icon">👨‍⚕️</span><span>Doctors</span></a>
+    <a href="index.html" class="nav-item"><span class="nav-icon">📅</span><span>Appointments</span></a>
+    <a href="index.html" class="nav-item"><span class="nav-icon">💊</span><span>Inventory</span></a>
+    <a href="reports.html" class="nav-item"><span class="nav-icon">📊</span><span>Reports</span></a>
+    <a href="billing.html" class="nav-item"><span class="nav-icon">🧾</span><span>Billing</span></a>
+    <a href="wards.html" class="nav-item active"><span class="nav-icon">🏥</span><span>Ward Map</span></a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar">A</div>
+      <div><div class="user-name">Admin User</div><div class="user-role">Super Admin</div></div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-toggle" id="menuToggle">☰</button>
+      <div class="page-title">🏥 Ward Map</div>
+    </div>
+    <div class="topbar-right">
+      <div class="time-display" id="timeDisplay"></div>
+    </div>
+  </header>
+
+  <section class="page active" style="padding:24px">
+    <div class="ward-layout">
+      <!-- Floor Plan -->
+      <div class="floor-plan">
+        <div class="floor-plan-title">
+          🏗️ Hospital Floor Plan
+          <select class="floor-select" onchange="changeFloor(this.value)">
+            <option value="ground">Ground Floor</option>
+            <option value="first">First Floor</option>
+            <option value="second">Second Floor</option>
+          </select>
+        </div>
+
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#fee2e2"></div>Occupied</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#dcfce7"></div>Available</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#fef3c7"></div>Maintenance</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#dbeafe"></div>Reserved</div>
+        </div>
+
+        <div class="hospital-map" id="hospitalMap"></div>
+      </div>
+
+      <!-- Detail Panel -->
+      <div class="ward-detail-panel">
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1rem;margin-bottom:16px">
+          Ward Details
+        </div>
+        <div id="wardDetailContent">
+          <div style="text-align:center;padding:40px 20px;color:#94a3b8">
+            <div style="font-size:2.5rem;margin-bottom:8px">🏥</div>
+            <div style="font-size:.9rem;font-weight:500">Click a ward to see details</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+document.getElementById('menuToggle').addEventListener('click', () =>
+  document.getElementById('sidebar').classList.toggle('open'));
+
+function updateTime() {
+  const t = document.getElementById('timeDisplay');
+  if (t) t.textContent = new Date().toLocaleString('en-IN', { weekday:'short', day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit', hour12:true });
+}
+setInterval(updateTime, 1000); updateTime();
+
+const WARD_IMGS = {
+  ICU: 'https://images.unsplash.com/photo-1538108149393-fbbd81895907?w=400&q=70',
+  General: 'https://images.unsplash.com/photo-1516549655169-df83a0774514?w=400&q=70',
+  Cardiology: 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=400&q=70',
+  Orthopedics: 'https://images.unsplash.com/photo-1559757175-0eb30cd8c063?w=400&q=70',
+  Neurology: 'https://images.unsplash.com/photo-1530497610245-94d3c16cda28?w=400&q=70',
+  Pediatrics: 'https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?w=400&q=70',
+  Emergency: 'https://images.unsplash.com/photo-1504439468489-c8920d796a29?w=400&q=70',
+  Radiology: 'https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=400&q=70',
+};
+
+const WARDS_DATA = {
+  ground: [
+    { name: 'Emergency', icon: '🚨', class: 'ward-emergency', beds: 20, occupied: 18, patients: ['Arjun Mehta (Critical)', 'Unknown Patient (Trauma)'], doctors: ['Dr. Ramesh Kumar', 'Dr. Sunita Patel'] },
+    { name: 'ICU', icon: '💉', class: 'ward-icu', beds: 15, occupied: 12, patients: ['Arjun Mehta', 'Patient #2', 'Patient #3'], doctors: ['Dr. Sunita Patel'] },
+    { name: 'General', icon: '🛏️', class: 'ward-general', beds: 40, occupied: 28, patients: ['Priya Sharma', 'Patient #5', 'Patient #6', 'Patient #7'], doctors: ['Dr. Ramesh Kumar', 'Dr. Vikram Singh'] },
+    { name: 'Radiology', icon: '🔬', class: 'ward-radiology', beds: 5, occupied: 2, patients: ['Scan Patient A'], doctors: ['Dr. Anitha Rao'] },
+  ],
+  first: [
+    { name: 'Cardiology', icon: '❤️', class: 'ward-cardio', beds: 25, occupied: 19, patients: ['Suresh Babu', 'Patient #9'], doctors: ['Dr. Ramesh Kumar'] },
+    { name: 'Neurology', icon: '🧠', class: 'ward-neuro', beds: 20, occupied: 11, patients: ['Patient #10', 'Patient #11'], doctors: ['Dr. Sunita Patel'] },
+    { name: 'Orthopedics', icon: '🦴', class: 'ward-ortho', beds: 30, occupied: 22, patients: ['Kavitha Nair', 'Patient #13'], doctors: ['Dr. Vikram Singh'] },
+    { name: 'Pediatrics', icon: '👶', class: 'ward-peds', beds: 25, occupied: 14, patients: ['Child Patient A', 'Child Patient B'], doctors: ['Dr. Anitha Rao'] },
+  ],
+  second: [
+    { name: 'ICU', icon: '💉', class: 'ward-icu', beds: 10, occupied: 7, patients: ['Post-Op Patient 1'], doctors: ['Dr. Ramesh Kumar'] },
+    { name: 'General', icon: '🛏️', class: 'ward-general', beds: 35, occupied: 20, patients: ['Recovery Patient A', 'Recovery Patient B'], doctors: ['Dr. Vikram Singh'] },
+    { name: 'Cardiology', icon: '❤️', class: 'ward-cardio', beds: 15, occupied: 9, patients: ['Cardiac Patient X'], doctors: ['Dr. Ramesh Kumar'] },
+    { name: 'Orthopedics', icon: '🦴', class: 'ward-ortho', beds: 20, occupied: 11, patients: ['Post-Surgery Patient'], doctors: ['Dr. Vikram Singh'] },
+  ],
+};
+
+let currentWards = WARDS_DATA.ground;
+let selectedWardIdx = null;
+
+function generateBeds(total, occupied) {
+  const beds = [];
+  for (let i = 0; i < Math.min(total, 20); i++) {
+    let cls = 'bed-available';
+    if (i < occupied) cls = 'bed-occupied';
+    else if (i === occupied) cls = 'bed-reserved';
+    else if (i > total - 3) cls = 'bed-maintenance';
+    beds.push(`<div class="bed-icon ${cls}" title="Bed ${i+1}">🛏</div>`);
+  }
+  return beds.join('');
+}
+
+function renderMap(wards) {
+  const map = document.getElementById('hospitalMap');
+  map.innerHTML = `<div class="corridor">← Main Corridor →</div>` +
+    wards.map((w, i) => {
+      const pct = Math.round(w.occupied / w.beds * 100);
+      const barColor = pct > 85 ? '#ef4444' : pct > 60 ? '#f59e0b' : '#22c55e';
+      return `
+        <div class="ward-block ${w.class}" onclick="selectWard(${i})" id="ward-${i}">
+          <span class="ward-block-icon">${w.icon}</span>
+          <div class="ward-block-name">${w.name}</div>
+          <div class="ward-block-beds">${w.occupied}/${w.beds} beds occupied</div>
+          <div class="ward-occupancy">
+            <div class="ward-occupancy-fill" style="width:${pct}%;background:${barColor}"></div>
+          </div>
+          <div class="bed-grid">${generateBeds(w.beds, w.occupied)}</div>
+        </div>`;
+    }).join('');
+}
+
+function selectWard(i) {
+  // Remove previous selection
+  document.querySelectorAll('.ward-block').forEach(b => b.classList.remove('selected'));
+  const el = document.getElementById(`ward-${i}`);
+  if (el) el.classList.add('selected');
+  selectedWardIdx = i;
+  const w = currentWards[i];
+  const pct = Math.round(w.occupied / w.beds * 100);
+  const barColor = pct > 85 ? '#ef4444' : pct > 60 ? '#f59e0b' : '#22c55e';
+  const imgSrc = WARD_IMGS[w.name] || WARD_IMGS.General;
+
+  document.getElementById('wardDetailContent').innerHTML = `
+    <div class="ward-detail-img"><img src="${imgSrc}" alt="${w.name}" loading="lazy" /></div>
+    <div class="ward-detail-name">${w.icon} ${w.name} Ward</div>
+    <div class="ward-detail-stats">
+      <div class="wd-stat"><div class="wd-stat-val">${w.beds}</div><div class="wd-stat-lbl">Total Beds</div></div>
+      <div class="wd-stat"><div class="wd-stat-val">${w.occupied}</div><div class="wd-stat-lbl">Occupied</div></div>
+      <div class="wd-stat"><div class="wd-stat-val">${w.beds - w.occupied}</div><div class="wd-stat-lbl">Available</div></div>
+      <div class="wd-stat"><div class="wd-stat-val">${pct}%</div><div class="wd-stat-lbl">Occupancy</div></div>
+    </div>
+    <div style="margin-bottom:12px">
+      <div style="font-size:.72rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">Occupancy Level</div>
+      <div style="height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden">
+        <div style="height:100%;border-radius:999px;background:${barColor};width:${pct}%"></div>
+      </div>
+    </div>
+    <div style="font-size:.72rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">Attending Doctors</div>
+    ${w.doctors.map(d => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:.85rem;font-weight:500">👨‍⚕️ ${d}</div>`).join('')}
+    <div style="font-size:.72rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;margin-top:14px;margin-bottom:8px">Current Patients</div>
+    <div class="ward-detail-patients">
+      ${w.patients.map(p => `<div class="wd-patient-row"><div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#06b6d4);display:flex;align-items:center;justify-content:center;color:#fff;font-size:.7rem;font-weight:700;flex-shrink:0">${p[0]}</div><span style="font-size:.83rem;font-weight:500">${p}</span></div>`).join('')}
+    </div>
+  `;
+}
+
+function changeFloor(floor) {
+  currentWards = WARDS_DATA[floor] || WARDS_DATA.ground;
+  selectedWardIdx = null;
+  renderMap(currentWards);
+  document.getElementById('wardDetailContent').innerHTML = `<div style="text-align:center;padding:40px 20px;color:#94a3b8"><div style="font-size:2.5rem;margin-bottom:8px">🏥</div><div style="font-size:.9rem;font-weight:500">Click a ward to see details</div></div>`;
+}
+
+renderMap(currentWards);
+</script>
+</body>
+</html>

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediCore — Billing</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    .billing-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+    .bill-stat { background:#fff; border-radius:16px; border:1.5px solid #e2e8f0; padding:18px 20px; }
+    .bill-stat-icon { font-size:1.4rem; margin-bottom:8px; }
+    .bill-stat-val { font-family:'Space Grotesk',sans-serif; font-size:1.6rem; font-weight:700; color:#0f172a; }
+    .bill-stat-lbl { font-size:.75rem; color:#64748b; font-weight:500; margin-top:2px; }
+    .invoice-preview {
+      background:#fff; border-radius:18px; border:1.5px solid #e2e8f0;
+      padding:32px; max-width:680px; margin:0 auto;
+      box-shadow:0 4px 20px rgba(0,0,0,.06);
+    }
+    .inv-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:32px; }
+    .inv-logo { font-family:'Space Grotesk',sans-serif; font-size:1.4rem; font-weight:700; color:#0f172a; }
+    .inv-logo span { color:#2563eb; }
+    .inv-no { font-size:.8rem; color:#94a3b8; text-align:right; }
+    .inv-no strong { display:block; font-family:'Space Grotesk',sans-serif; font-size:1rem; color:#0f172a; }
+    .inv-parties { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:28px; }
+    .inv-party-label { font-size:.7rem; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px; }
+    .inv-party-name { font-weight:700; color:#0f172a; font-size:.95rem; }
+    .inv-party-detail { font-size:.82rem; color:#64748b; line-height:1.6; }
+    .inv-table { width:100%; border-collapse:collapse; margin-bottom:24px; }
+    .inv-table th { background:#f8fafc; padding:10px 14px; text-align:left; font-size:.72rem; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:.04em; border-bottom:1px solid #e2e8f0; }
+    .inv-table td { padding:12px 14px; border-bottom:1px solid #f1f5f9; font-size:.88rem; color:#334155; }
+    .inv-table tbody tr:last-child td { border-bottom:none; }
+    .inv-totals { margin-left:auto; width:260px; }
+    .inv-total-row { display:flex; justify-content:space-between; padding:6px 0; font-size:.88rem; color:#334155; }
+    .inv-total-row.grand { border-top:2px solid #e2e8f0; margin-top:8px; padding-top:10px; font-weight:700; font-size:1rem; color:#0f172a; }
+    .inv-footer { margin-top:28px; padding-top:20px; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; }
+    .inv-status-paid { background:#dcfce7; color:#15803d; border-radius:999px; padding:6px 16px; font-weight:700; font-size:.82rem; }
+    .inv-status-pending { background:#fef3c7; color:#b45309; border-radius:999px; padding:6px 16px; font-weight:700; font-size:.82rem; }
+    .print-btn { background:#0f172a; color:#fff; border:none; border-radius:10px; padding:10px 20px; font-family:inherit; font-weight:600; font-size:.88rem; cursor:pointer; }
+    .new-bill-form { background:#fff; border-radius:18px; border:1.5px solid #e2e8f0; padding:24px; margin-bottom:24px; }
+    .new-bill-form h3 { font-family:'Space Grotesk',sans-serif; font-weight:700; margin-bottom:20px; }
+    .bill-items-table { width:100%; margin-bottom:16px; }
+    .bill-items-table th { font-size:.72rem; font-weight:700; color:#94a3b8; text-transform:uppercase; padding:0 0 8px; }
+    .bill-items-table td { padding:4px 8px 4px 0; }
+    .bill-items-table input, .bill-items-table select {
+      width:100%; padding:8px 10px; border:1.5px solid #e2e8f0; border-radius:8px;
+      font-family:inherit; font-size:.85rem; outline:none;
+    }
+    .total-display { text-align:right; font-family:'Space Grotesk',sans-serif; font-size:1.2rem; font-weight:700; color:#0f172a; }
+    @media(max-width:900px){ .billing-stats,.inv-parties{ grid-template-columns:1fr 1fr; } }
+    @media print {
+      .sidebar,.topbar,.new-bill-form,.billing-stats,.filter-bar,.page-header,button { display:none!important; }
+      .main { margin:0; }
+      .invoice-preview { box-shadow:none; border:none; max-width:100%; }
+    }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="12" fill="url(#g)"/><path d="M20 10v20M10 20h20" stroke="#fff" stroke-width="4" stroke-linecap="round"/><defs><linearGradient id="g" x1="0" y1="0" x2="40" y2="40"><stop stop-color="#2563eb"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs></svg>
+    </div>
+    <div><span class="brand-name">MediCore</span><span class="brand-tagline">Hospital System</span></div>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="index.html" class="nav-item"><span class="nav-icon">⬛</span><span>Dashboard</span></a>
+    <a href="index.html" class="nav-item"><span class="nav-icon">🧑‍⚕️</span><span>Patients</span></a>
+    <a href="index.html" class="nav-item"><span class="nav-icon">👨‍⚕️</span><span>Doctors</span></a>
+    <a href="index.html" class="nav-item"><span class="nav-icon">📅</span><span>Appointments</span></a>
+    <a href="index.html" class="nav-item"><span class="nav-icon">💊</span><span>Inventory</span></a>
+    <a href="reports.html" class="nav-item"><span class="nav-icon">📊</span><span>Reports</span></a>
+    <a href="billing.html" class="nav-item active"><span class="nav-icon">🧾</span><span>Billing</span></a>
+    <a href="wards.html" class="nav-item"><span class="nav-icon">🏥</span><span>Ward Map</span></a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar">A</div>
+      <div><div class="user-name">Admin User</div><div class="user-role">Super Admin</div></div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-toggle" id="menuToggle">☰</button>
+      <div class="page-title">Billing &amp; Invoices</div>
+    </div>
+    <div class="topbar-right">
+      <button onclick="generateInvoice()" class="btn btn-primary">🧾 Generate Invoice</button>
+    </div>
+  </header>
+
+  <section class="page active" style="padding:24px">
+
+    <div class="billing-stats">
+      <div class="bill-stat">
+        <div class="bill-stat-icon">💰</div>
+        <div class="bill-stat-val">₹4,82,500</div>
+        <div class="bill-stat-lbl">Total Revenue This Month</div>
+      </div>
+      <div class="bill-stat">
+        <div class="bill-stat-icon">✅</div>
+        <div class="bill-stat-val">₹3,91,200</div>
+        <div class="bill-stat-lbl">Paid Invoices</div>
+      </div>
+      <div class="bill-stat">
+        <div class="bill-stat-icon">⏳</div>
+        <div class="bill-stat-val">₹91,300</div>
+        <div class="bill-stat-lbl">Pending Amount</div>
+      </div>
+      <div class="bill-stat">
+        <div class="bill-stat-icon">📃</div>
+        <div class="bill-stat-val" id="totalInvoices">0</div>
+        <div class="bill-stat-lbl">Total Invoices</div>
+      </div>
+    </div>
+
+    <!-- New Bill Form -->
+    <div class="new-bill-form">
+      <h3>🧾 Create New Bill</h3>
+      <div class="form-grid" style="margin-bottom:16px">
+        <div class="form-group">
+          <label>Patient Name</label>
+          <input type="text" id="billPatient" placeholder="Select or type patient name" />
+        </div>
+        <div class="form-group">
+          <label>Doctor</label>
+          <input type="text" id="billDoctor" placeholder="Attending doctor" />
+        </div>
+        <div class="form-group">
+          <label>Ward / Department</label>
+          <select id="billWard">
+            <option>General</option><option>ICU</option><option>Cardiology</option>
+            <option>Ortho</option><option>Pediatrics</option><option>Neurology</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Payment Method</label>
+          <select id="billPayMethod">
+            <option>Cash</option><option>Card</option><option>UPI</option>
+            <option>Insurance</option><option>Net Banking</option>
+          </select>
+        </div>
+      </div>
+
+      <table class="bill-items-table">
+        <thead>
+          <tr>
+            <th style="width:35%">Description</th>
+            <th style="width:20%">Category</th>
+            <th style="width:15%">Qty</th>
+            <th style="width:15%">Rate (₹)</th>
+            <th style="width:15%">Amount (₹)</th>
+          </tr>
+        </thead>
+        <tbody id="billItemsBody">
+          <!-- rows added by JS -->
+        </tbody>
+      </table>
+      <button onclick="addBillItem()" style="background:none;border:1.5px dashed #cbd5e1;border-radius:8px;padding:8px 16px;color:#64748b;font-family:inherit;font-size:.82rem;cursor:pointer;margin-bottom:16px">+ Add Item</button>
+
+      <div class="total-display">
+        Total: ₹<span id="billTotal">0</span>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+        <button onclick="clearBillForm()" class="btn btn-ghost">Clear</button>
+        <button onclick="saveBill()" class="btn btn-primary">Save &amp; Preview Invoice</button>
+      </div>
+    </div>
+
+    <!-- Invoice List -->
+    <div class="page-header">
+      <h2>Invoice History</h2>
+      <div class="filter-bar" style="margin:0">
+        <input type="text" class="filter-input" placeholder="Search invoices…" oninput="filterInvoices(this.value)" style="width:220px" />
+        <select class="filter-select" onchange="filterByPayStatus(this.value)">
+          <option value="">All</option><option>Paid</option><option>Pending</option><option>Cancelled</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-wrapper" style="margin-top:14px">
+      <table class="data-table">
+        <thead>
+          <tr><th>Invoice #</th><th>Patient</th><th>Doctor</th><th>Date</th><th>Amount</th><th>Method</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="invoicesTbody"></tbody>
+      </table>
+    </div>
+
+    <!-- Invoice Preview Modal -->
+    <div class="modal-overlay" id="invoiceModal">
+      <div class="modal" style="max-width:740px">
+        <div class="modal-header">
+          <h3>Invoice Preview</h3>
+          <button class="modal-close" onclick="closeInvoiceModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="invoice-preview" id="invoicePreview"></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" onclick="closeInvoiceModal()">Close</button>
+          <button class="btn btn-primary" onclick="window.print()">🖨️ Print Invoice</button>
+        </div>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+document.getElementById('menuToggle').addEventListener('click', () =>
+  document.getElementById('sidebar').classList.toggle('open'));
+
+const API = 'http://localhost:3001/api';
+
+let invoices = [
+  { id: 'INV-001', patient: 'Priya Sharma', doctor: 'Dr. Ramesh Kumar', date: '2025-06-10', amount: 12500, method: 'UPI', status: 'Paid', ward: 'General', items: [{ desc: 'Consultation', cat: 'Medical', qty: 1, rate: 1500 }, { desc: 'Blood Test', cat: 'Lab', qty: 2, rate: 800 }, { desc: 'Bed Charge (5 days)', cat: 'Ward', qty: 5, rate: 1900 }] },
+  { id: 'INV-002', patient: 'Arjun Mehta',  doctor: 'Dr. Sunita Patel',  date: '2025-06-11', amount: 48000, method: 'Insurance', status: 'Pending', ward: 'ICU', items: [{ desc: 'ICU Charges', cat: 'Ward', qty: 4, rate: 8000 }, { desc: 'Medications', cat: 'Pharmacy', qty: 1, rate: 16000 }] },
+  { id: 'INV-003', patient: 'Kavitha Nair',  doctor: 'Dr. Vikram Singh', date: '2025-06-12', amount: 35000, method: 'Card', status: 'Paid', ward: 'Ortho', items: [{ desc: 'Surgery', cat: 'Medical', qty: 1, rate: 25000 }, { desc: 'Anaesthesia', cat: 'Medical', qty: 1, rate: 8000 }, { desc: 'Dressings', cat: 'Pharmacy', qty: 4, rate: 500 }] },
+  { id: 'INV-004', patient: 'Suresh Babu',   doctor: 'Dr. Ramesh Kumar', date: '2025-06-13', amount: 22000, method: 'Cash', status: 'Paid', ward: 'Cardiology', items: [{ desc: 'ECG', cat: 'Diagnostic', qty: 3, rate: 600 }, { desc: 'Echo', cat: 'Diagnostic', qty: 1, rate: 3000 }, { desc: 'Bed (4 days)', cat: 'Ward', qty: 4, rate: 2200 }, { desc: 'Medicines', cat: 'Pharmacy', qty: 1, rate: 8600 }] },
+];
+
+let allInvoices = [...invoices];
+let nextInvNum = 5;
+let billItems = [];
+
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function renderInvoices(data) {
+  document.getElementById('totalInvoices').textContent = data.length;
+  document.getElementById('invoicesTbody').innerHTML = data.map(inv => `
+    <tr>
+      <td><span style="font-family:'Space Grotesk',sans-serif;font-weight:700;color:#2563eb">${inv.id}</span></td>
+      <td><span style="font-weight:600">${inv.patient}</span></td>
+      <td>${inv.doctor}</td>
+      <td>${inv.date}</td>
+      <td style="font-family:'Space Grotesk',sans-serif;font-weight:700">₹${inv.amount.toLocaleString('en-IN')}</td>
+      <td>${inv.method}</td>
+      <td><span class="badge ${inv.status==='Paid'?'badge-green':inv.status==='Pending'?'badge-amber':'badge-gray'}">${inv.status}</span></td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-icon" onclick="previewInvoice('${inv.id}')" title="View">👁️</button>
+          <button class="btn btn-icon" onclick="toggleStatus('${inv.id}')" title="Toggle Status">🔄</button>
+          <button class="btn btn-icon danger" onclick="deleteInvoice('${inv.id}')" title="Delete">🗑️</button>
+        </div>
+      </td>
+    </tr>
+  `).join('') || '<tr><td colspan="8"><div class="empty-state">No invoices found</div></td></tr>';
+}
+
+function filterInvoices(q) {
+  renderInvoices(allInvoices.filter(i => i.patient.toLowerCase().includes(q.toLowerCase()) || i.id.toLowerCase().includes(q.toLowerCase())));
+}
+function filterByPayStatus(s) {
+  renderInvoices(s ? allInvoices.filter(i => i.status === s) : allInvoices);
+}
+
+function toggleStatus(id) {
+  const inv = allInvoices.find(i => i.id === id);
+  if (!inv) return;
+  inv.status = inv.status === 'Paid' ? 'Pending' : 'Paid';
+  renderInvoices(allInvoices);
+  showToast(`Invoice marked as ${inv.status}`);
+}
+
+function deleteInvoice(id) {
+  if (!confirm('Delete this invoice?')) return;
+  allInvoices = allInvoices.filter(i => i.id !== id);
+  renderInvoices(allInvoices);
+  showToast('Invoice deleted');
+}
+
+// Bill Builder
+function addBillItem() {
+  const idx = billItems.length;
+  billItems.push({ desc: '', cat: 'Medical', qty: 1, rate: 0 });
+  renderBillItems();
+}
+
+function renderBillItems() {
+  document.getElementById('billItemsBody').innerHTML = billItems.map((item, i) => `
+    <tr>
+      <td><input type="text" value="${item.desc}" placeholder="Description" onchange="billItems[${i}].desc=this.value" /></td>
+      <td>
+        <select onchange="billItems[${i}].cat=this.value">
+          ${['Medical','Lab','Pharmacy','Ward','Diagnostic','Surgery'].map(c => `<option ${c===item.cat?'selected':''}>${c}</option>`).join('')}
+        </select>
+      </td>
+      <td><input type="number" value="${item.qty}" min="1" onchange="billItems[${i}].qty=+this.value;updateTotal()" /></td>
+      <td><input type="number" value="${item.rate}" min="0" onchange="billItems[${i}].rate=+this.value;updateTotal()" /></td>
+      <td style="font-weight:700;color:#0f172a;padding:4px 8px">₹${(item.qty*item.rate).toLocaleString('en-IN')}</td>
+    </tr>
+  `).join('');
+  updateTotal();
+}
+
+function updateTotal() {
+  const total = billItems.reduce((s, i) => s + (i.qty * i.rate), 0);
+  document.getElementById('billTotal').textContent = total.toLocaleString('en-IN');
+}
+
+function clearBillForm() {
+  billItems = [];
+  document.getElementById('billItemsBody').innerHTML = '';
+  document.getElementById('billTotal').textContent = '0';
+  ['billPatient','billDoctor'].forEach(id => document.getElementById(id).value = '');
+}
+
+function saveBill() {
+  const patient = document.getElementById('billPatient').value.trim();
+  const doctor = document.getElementById('billDoctor').value.trim();
+  if (!patient) { showToast('Patient name required', 'error'); return; }
+  if (billItems.length === 0) { showToast('Add at least one item', 'error'); return; }
+  const total = billItems.reduce((s, i) => s + (i.qty * i.rate), 0);
+  const inv = {
+    id: `INV-00${nextInvNum++}`,
+    patient, doctor,
+    date: new Date().toISOString().split('T')[0],
+    amount: total,
+    method: document.getElementById('billPayMethod').value,
+    status: 'Pending',
+    ward: document.getElementById('billWard').value,
+    items: [...billItems],
+  };
+  allInvoices.unshift(inv);
+  renderInvoices(allInvoices);
+  clearBillForm();
+  showToast('Invoice created!');
+  previewInvoice(inv.id);
+}
+
+function previewInvoice(id) {
+  const inv = allInvoices.find(i => i.id === id);
+  if (!inv) return;
+  const subtotal = inv.items.reduce((s, i) => s + (i.qty * i.rate), 0);
+  const tax = Math.round(subtotal * 0.05);
+  const total = subtotal + tax;
+  document.getElementById('invoicePreview').innerHTML = `
+    <div class="inv-header">
+      <div>
+        <div class="inv-logo">Medi<span>Core</span></div>
+        <div style="font-size:.78rem;color:#64748b;margin-top:4px">Government Hospital, Madurai, TN — 625001</div>
+        <div style="font-size:.78rem;color:#64748b">📞 +91 452 234 5678 &nbsp;·&nbsp; 🌐 medicore.hospital</div>
+      </div>
+      <div class="inv-no">
+        <strong>${inv.id}</strong>
+        <div>Date: ${inv.date}</div>
+        <div>Due: ${inv.status === 'Paid' ? '<span style="color:#15803d">PAID</span>' : 'On Discharge'}</div>
+      </div>
+    </div>
+    <div class="inv-parties">
+      <div>
+        <div class="inv-party-label">Bill To</div>
+        <div class="inv-party-name">${inv.patient}</div>
+        <div class="inv-party-detail">Ward: ${inv.ward || '—'}<br/>Payment: ${inv.method}</div>
+      </div>
+      <div>
+        <div class="inv-party-label">Attending Doctor</div>
+        <div class="inv-party-name">${inv.doctor || '—'}</div>
+        <div class="inv-party-detail">MediCore Hospital<br/>Dept: ${inv.ward || '—'}</div>
+      </div>
+    </div>
+    <table class="inv-table">
+      <thead><tr><th>#</th><th>Description</th><th>Category</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>
+      <tbody>
+        ${inv.items.map((item, i) => `
+          <tr>
+            <td style="color:#94a3b8">${i+1}</td>
+            <td style="font-weight:600">${item.desc}</td>
+            <td><span class="badge badge-blue">${item.cat}</span></td>
+            <td>${item.qty}</td>
+            <td>₹${item.rate.toLocaleString('en-IN')}</td>
+            <td style="font-weight:700">₹${(item.qty*item.rate).toLocaleString('en-IN')}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+    <div class="inv-totals">
+      <div class="inv-total-row"><span>Subtotal</span><span>₹${subtotal.toLocaleString('en-IN')}</span></div>
+      <div class="inv-total-row"><span>GST (5%)</span><span>₹${tax.toLocaleString('en-IN')}</span></div>
+      <div class="inv-total-row"><span>Discount</span><span>₹0</span></div>
+      <div class="inv-total-row grand"><span>Total</span><span>₹${total.toLocaleString('en-IN')}</span></div>
+    </div>
+    <div class="inv-footer">
+      <div>
+        <div style="font-size:.75rem;color:#94a3b8;margin-bottom:4px">Payment Status</div>
+        <span class="${inv.status==='Paid'?'inv-status-paid':'inv-status-pending'}">${inv.status}</span>
+      </div>
+      <div style="text-align:right;font-size:.75rem;color:#94a3b8">
+        <div>Thank you for choosing MediCore</div>
+        <div>For queries: billing@medicore.hospital</div>
+      </div>
+    </div>
+  `;
+  document.getElementById('invoiceModal').classList.add('open');
+}
+
+function closeInvoiceModal() {
+  document.getElementById('invoiceModal').classList.remove('open');
+}
+document.getElementById('invoiceModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('invoiceModal')) closeInvoiceModal();
+});
+
+function generateInvoice() {
+  document.getElementById('billPatient').focus();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Init
+addBillItem();
+addBillItem();
+renderInvoices(allInvoices);
+</script>
+</body>
+</html>

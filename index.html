@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediCore — Hospital Management System</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+<!-- ── SIDEBAR ─────────────────────────────────────── -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="40" height="40" rx="12" fill="url(#grad)"/>
+        <path d="M20 10v20M10 20h20" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+        <defs><linearGradient id="grad" x1="0" y1="0" x2="40" y2="40"><stop stop-color="#2563eb"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs>
+      </svg>
+    </div>
+    <div>
+      <span class="brand-name">MediCore</span>
+      <span class="brand-tagline">Hospital System</span>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <a href="#" class="nav-item active" data-page="dashboard">
+      <span class="nav-icon">⬛</span><span>Dashboard</span>
+    </a>
+    <a href="#" class="nav-item" data-page="patients">
+      <span class="nav-icon">🧑‍⚕️</span><span>Patients</span>
+    </a>
+    <a href="#" class="nav-item" data-page="doctors">
+      <span class="nav-icon">👨‍⚕️</span><span>Doctors</span>
+    </a>
+    <a href="#" class="nav-item" data-page="appointments">
+      <span class="nav-icon">📅</span><span>Appointments</span>
+    </a>
+    <a href="#" class="nav-item" data-page="inventory">
+      <span class="nav-icon">💊</span><span>Inventory</span>
+    </a>
+    <div style="height:1px;background:rgba(255,255,255,.08);margin:8px 4px"></div>
+    <a href="reports.html" class="nav-item">
+      <span class="nav-icon">📊</span><span>Reports</span>
+    </a>
+    <a href="billing.html" class="nav-item">
+      <span class="nav-icon">🧾</span><span>Billing</span>
+    </a>
+    <a href="wards.html" class="nav-item">
+      <span class="nav-icon">🏥</span><span>Ward Map</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar" id="sidebarAvatar">A</div>
+      <div>
+        <div class="user-name" id="sidebarName">Admin User</div>
+        <div class="user-role" id="sidebarRole">Super Admin</div>
+      </div>
+      <button onclick="logout()" style="margin-left:auto;background:none;border:none;color:#64748b;cursor:pointer;font-size:1rem;padding:4px" title="Logout">🚪</button>
+    </div>
+  </div>
+</aside>
+
+<!-- ── MAIN ────────────────────────────────────────── -->
+<main class="main" id="main">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-toggle" id="menuToggle">☰</button>
+      <div class="page-title" id="pageTitle">Dashboard</div>
+    </div>
+    <div class="topbar-right">
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" placeholder="Search patients, doctors…" id="globalSearch" />
+      </div>
+      <div class="notif-bell" title="Alerts">🔔 <span class="notif-badge" id="notifBadge">3</span></div>
+      <div class="time-display" id="timeDisplay"></div>
+    </div>
+  </header>
+
+  <!-- ── DASHBOARD PAGE ──────────────────────────── -->
+  <section class="page active" id="page-dashboard">
+    <div class="hero-banner">
+      <div class="hero-text">
+        <h1>Good morning, <span>Admin</span> 👋</h1>
+        <p>Here's what's happening at your hospital today.</p>
+      </div>
+      <div class="hero-img">
+        <img src="https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=400&q=80" alt="Hospital" />
+      </div>
+    </div>
+
+    <div class="stats-grid" id="statsGrid">
+      <!-- populated by JS -->
+    </div>
+
+    <div class="dashboard-grid">
+      <div class="card">
+        <div class="card-header"><h3>Recent Patients</h3><a href="#" class="card-link" data-page="patients">View all →</a></div>
+        <div id="recentPatients"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>Today's Appointments</h3><a href="#" class="card-link" data-page="appointments">View all →</a></div>
+        <div id="todayAppointments"></div>
+      </div>
+    </div>
+
+    <div class="card mt-16">
+      <div class="card-header"><h3>Inventory Alerts</h3></div>
+      <div id="inventoryAlerts"></div>
+    </div>
+  </section>
+
+  <!-- ── PATIENTS PAGE ───────────────────────────── -->
+  <section class="page" id="page-patients">
+    <div class="page-header">
+      <h2>Patient Management</h2>
+      <button class="btn btn-primary" onclick="openModal('patientModal')">+ Add Patient</button>
+    </div>
+
+    <div class="filter-bar">
+      <input type="text" class="filter-input" placeholder="Search patients…" oninput="filterPatients(this.value)" />
+      <select class="filter-select" onchange="filterPatientsByStatus(this.value)">
+        <option value="">All Status</option>
+        <option>Admitted</option>
+        <option>Recovering</option>
+        <option>Stable</option>
+        <option>Critical</option>
+        <option>Discharged</option>
+      </select>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="data-table" id="patientsTable">
+        <thead>
+          <tr>
+            <th>Patient</th><th>Age/Gender</th><th>Blood</th>
+            <th>Condition</th><th>Doctor</th><th>Ward</th>
+            <th>Status</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="patientsTbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── DOCTORS PAGE ────────────────────────────── -->
+  <section class="page" id="page-doctors">
+    <div class="page-header">
+      <h2>Doctor Management</h2>
+      <button class="btn btn-primary" onclick="openModal('doctorModal')">+ Add Doctor</button>
+    </div>
+    <div class="doctors-grid" id="doctorsGrid"></div>
+  </section>
+
+  <!-- ── APPOINTMENTS PAGE ───────────────────────── -->
+  <section class="page" id="page-appointments">
+    <div class="page-header">
+      <h2>Appointments</h2>
+      <button class="btn btn-primary" onclick="openModal('appointmentModal')">+ New Appointment</button>
+    </div>
+
+    <div class="filter-bar">
+      <input type="text" class="filter-input" placeholder="Search appointments…" oninput="filterAppointments(this.value)" />
+      <select class="filter-select" onchange="filterAppointmentsByStatus(this.value)">
+        <option value="">All Status</option>
+        <option>Scheduled</option>
+        <option>In Progress</option>
+        <option>Completed</option>
+        <option>Cancelled</option>
+      </select>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="data-table" id="appointmentsTable">
+        <thead>
+          <tr>
+            <th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th>
+            <th>Type</th><th>Status</th><th>Notes</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="appointmentsTbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── INVENTORY PAGE ─────────────────────────── -->
+  <section class="page" id="page-inventory">
+    <div class="page-header">
+      <h2>Inventory & Supplies</h2>
+      <button class="btn btn-primary" onclick="openModal('inventoryModal')">+ Add Item</button>
+    </div>
+
+    <div class="filter-bar">
+      <input type="text" class="filter-input" placeholder="Search inventory…" oninput="filterInventory(this.value)" />
+      <select class="filter-select" onchange="filterInventoryByCategory(this.value)">
+        <option value="">All Categories</option>
+        <option>Medicine</option>
+        <option>Consumable</option>
+        <option>Equipment</option>
+        <option>Diagnostic</option>
+      </select>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Item</th><th>Category</th><th>Stock</th><th>Unit</th>
+            <th>Min Stock</th><th>Supplier</th><th>Status</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="inventoryTbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<!-- ──────────────── MODALS ──────────────────────── -->
+
+<!-- Patient Modal -->
+<div class="modal-overlay" id="patientModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="patientModalTitle">Add New Patient</h3>
+      <button class="modal-close" onclick="closeModal('patientModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="patientId" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" id="pName" placeholder="Patient full name" required />
+        </div>
+        <div class="form-group">
+          <label>Age *</label>
+          <input type="number" id="pAge" placeholder="Age" min="0" max="120" required />
+        </div>
+        <div class="form-group">
+          <label>Gender *</label>
+          <select id="pGender">
+            <option>Male</option><option>Female</option><option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Blood Type</label>
+          <select id="pBlood">
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>O+</option><option>O-</option><option>AB+</option><option>AB-</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="tel" id="pPhone" placeholder="Phone number" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="pEmail" placeholder="Email address" />
+        </div>
+        <div class="form-group">
+          <label>Condition *</label>
+          <input type="text" id="pCondition" placeholder="Diagnosis / condition" required />
+        </div>
+        <div class="form-group">
+          <label>Assigned Doctor</label>
+          <input type="text" id="pDoctor" placeholder="Doctor name" />
+        </div>
+        <div class="form-group">
+          <label>Ward</label>
+          <select id="pWard">
+            <option>General</option><option>ICU</option><option>Cardiology</option>
+            <option>Ortho</option><option>Pediatrics</option><option>Neurology</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="pStatus">
+            <option>Admitted</option><option>Recovering</option><option>Stable</option>
+            <option>Critical</option><option>Discharged</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('patientModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="savePatient()">Save Patient</button>
+    </div>
+  </div>
+</div>
+
+<!-- Doctor Modal -->
+<div class="modal-overlay" id="doctorModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="doctorModalTitle">Add New Doctor</h3>
+      <button class="modal-close" onclick="closeModal('doctorModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="doctorId" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" id="dName" placeholder="Dr. Full Name" required />
+        </div>
+        <div class="form-group">
+          <label>Specialty *</label>
+          <select id="dSpecialty">
+            <option>Cardiology</option><option>Neurology</option><option>Orthopedics</option>
+            <option>Pediatrics</option><option>General Surgery</option><option>Dermatology</option>
+            <option>Oncology</option><option>Radiology</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Gender</label>
+          <select id="dGender">
+            <option>Male</option><option>Female</option><option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="tel" id="dPhone" placeholder="Phone number" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="dEmail" placeholder="Email address" />
+        </div>
+        <div class="form-group">
+          <label>Experience (years)</label>
+          <input type="number" id="dExperience" placeholder="Years of experience" min="0" />
+        </div>
+        <div class="form-group">
+          <label>Shift</label>
+          <select id="dShift">
+            <option>Morning</option><option>Evening</option><option>Night</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Available</label>
+          <select id="dAvailable">
+            <option value="true">Yes</option><option value="false">No</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('doctorModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDoctor()">Save Doctor</button>
+    </div>
+  </div>
+</div>
+
+<!-- Appointment Modal -->
+<div class="modal-overlay" id="appointmentModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="apptModalTitle">Schedule Appointment</h3>
+      <button class="modal-close" onclick="closeModal('appointmentModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="apptId" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Patient Name *</label>
+          <input type="text" id="aPatient" placeholder="Patient full name" required />
+        </div>
+        <div class="form-group">
+          <label>Doctor *</label>
+          <input type="text" id="aDoctor" placeholder="Doctor name" required />
+        </div>
+        <div class="form-group">
+          <label>Date *</label>
+          <input type="date" id="aDate" required />
+        </div>
+        <div class="form-group">
+          <label>Time *</label>
+          <input type="time" id="aTime" required />
+        </div>
+        <div class="form-group">
+          <label>Type</label>
+          <select id="aType">
+            <option>Checkup</option><option>Consultation</option><option>Surgery</option>
+            <option>Emergency</option><option>Follow-up</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="aStatus">
+            <option>Scheduled</option><option>In Progress</option>
+            <option>Completed</option><option>Cancelled</option>
+          </select>
+        </div>
+        <div class="form-group form-full">
+          <label>Notes</label>
+          <textarea id="aNotes" placeholder="Additional notes…" rows="3"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('appointmentModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveAppointment()">Save Appointment</button>
+    </div>
+  </div>
+</div>
+
+<!-- Inventory Modal -->
+<div class="modal-overlay" id="inventoryModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="invModalTitle">Add Inventory Item</h3>
+      <button class="modal-close" onclick="closeModal('inventoryModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="invId" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Item Name *</label>
+          <input type="text" id="iName" placeholder="Item name" required />
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="iCategory">
+            <option>Medicine</option><option>Consumable</option>
+            <option>Equipment</option><option>Diagnostic</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Stock *</label>
+          <input type="number" id="iStock" placeholder="Current quantity" min="0" required />
+        </div>
+        <div class="form-group">
+          <label>Unit</label>
+          <input type="text" id="iUnit" placeholder="Tablets, Boxes, Units…" />
+        </div>
+        <div class="form-group">
+          <label>Min Stock Level</label>
+          <input type="number" id="iMinStock" placeholder="Reorder threshold" min="0" />
+        </div>
+        <div class="form-group">
+          <label>Supplier</label>
+          <input type="text" id="iSupplier" placeholder="Supplier name" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('inventoryModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveInventory()">Save Item</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Notification Panel -->
+<div class="notif-panel" id="notifPanel">
+  <div class="notif-panel-header">
+    <span>Notifications</span>
+    <button onclick="clearNotifs()">Clear all</button>
+  </div>
+  <div id="notifList"></div>
+</div>
+<div class="notif-backdrop" id="notifBackdrop" onclick="closeNotifPanel()"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
